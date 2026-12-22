@@ -101,6 +101,7 @@ export function initAccount({ getGuestId, onSchedule }) {
     adminCard.hidden = false;
     const day = document.getElementById('admin-day').value;
     const board = await post(`admin/day?day=${encodeURIComponent(day)}`, null, 'GET');
+    if (!day && board.day) document.getElementById('admin-day').value = board.day;
     labels = board.services;
     const list = document.getElementById('admin-list');
     list.replaceChildren();
@@ -171,6 +172,27 @@ export function initAccount({ getGuestId, onSchedule }) {
       onSchedule?.();
     } catch (error) { document.getElementById('admin-block-message').textContent = error.message; }
   });
+
+  const googleLink = document.getElementById('auth-google');
+  fetch('./api/auth/methods').then((r) => r.json()).then((data) => {
+    if (!data.google) return;
+    googleLink.hidden = false;
+    googleLink.addEventListener('click', () => { googleLink.href = `./auth/google/start?guest=${encodeURIComponent(getGuestId?.() || '')}`; });
+  }).catch(() => {});
+
+  const landed = new URLSearchParams(location.search).get('google');
+  if (landed) {
+    const wording = {
+      denied:'Google did not let that account in. Use your email and password instead.',
+      unverified:'Google has not verified that address. Use your email and password instead.',
+      state:'Google sign-in expired before it finished. Try again.',
+      error:'Google sign-in did not complete. Try again, or use your email and password.',
+    };
+    message.className = landed === 'denied' || landed === 'unverified' ? 'note' : 'caption error';
+    message.textContent = wording[landed] || wording.error;
+    open('signin');
+    history.replaceState({}, '', location.pathname);
+  }
 
   void refresh().catch(() => {});
   return { refresh, get user() { return state.user; } };

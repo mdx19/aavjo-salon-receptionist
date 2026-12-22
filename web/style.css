@@ -49,7 +49,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #speech-choice { font-size: .85rem; color: var(--muted); }
 #backend { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; background: #fff; color: var(--ink); }
 
-.messages { display: flex; flex-direction: column; gap: 18px; height: 46vh; min-height: 260px; max-height: 420px; overflow-y: auto; padding: 18px 2px; }
+.messages { display: flex; flex-direction: column; gap: 18px; min-height: 96px; max-height: 62vh; overflow-y: auto; padding: 18px 2px; }
 .turn { max-width: 92%; }
 .turn.guest { align-self: flex-end; text-align: right; }
 .speaker { display: none; }
@@ -101,12 +101,12 @@ dialog::backdrop { background: #23282a55; }
 
 @media (min-width: 780px) {
   .columns { grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr); gap: 48px; }
-  .messages { height: 380px; }
+  .messages { min-height: 140px; max-height: 460px; }
 }
 @media (max-width: 779px) {
   .site-head { padding: 14px 16px 10px; }
   .page { padding: 4px 16px 40px; }
   .intro { padding: 8px 0 20px; }
   .columns { gap: 30px; padding-top: 20px; }
-  .messages { height: 44vh; }
+  .messages { max-height: 58vh; }
 }

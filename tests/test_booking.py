@@ -81,7 +81,9 @@ def test_sessions_isolated_and_concurrent_confirmation_is_single_write(tmp_path,
         with ThreadPoolExecutor(max_workers=2) as pool:
             jobs = [pool.submit(turn,api,session,'yes','en') for _ in range(2)]
             assert sum(bool(job.result()['booking_id']) for job in jobs) == 1
-        assert len(api.get(f'/api/sessions/{other}').json()['bookings']) == 1
+        # The salon schedule is shared, so the other browser sees the same bookings.
+        shared = api.get(f'/api/sessions/{other}').json()['bookings']
+        assert len(shared) == 2 and all(row['status'] == 'confirmed' for row in shared)
 
 
 def test_invalid_dates_and_native_digits(tmp_path, monkeypatch):

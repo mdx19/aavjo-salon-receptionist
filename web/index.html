@@ -10,7 +10,10 @@
 </head>
 <body>
   <header class="site-head">
-    <span class="brand">Aavjo Studio</span>
+    <span class="brand">
+      <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M4 25V13a10 10 0 0 1 20 0v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10 25v-9a4 4 0 0 1 8 0v9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Aavjo Studio
+    </span>
     <div id="account" class="account"></div>
   </header>
   <main class="page">
@@ -22,7 +25,7 @@
       <section class="chat" aria-labelledby="chat-title">
         <h2 id="chat-title">Conversation</h2>
         <div class="controls">
-          <div class="pills" role="group" aria-label="Reply and microphone language">
+          <div class="segmented" role="group" aria-label="Reply and microphone language">
             <button type="button" data-lang="gu" lang="gu" aria-pressed="true">ગુજરાતી</button>
             <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
             <button type="button" data-lang="en" aria-pressed="false">English</button>
@@ -88,7 +91,7 @@
   <dialog id="auth-dialog" aria-labelledby="auth-title">
     <form id="auth-form" method="dialog">
       <div class="dialog-head"><h2 id="auth-title">Your account</h2><button type="button" id="auth-close" class="link-button" aria-label="Close">Close</button></div>
-      <div class="pills" role="group" aria-label="Sign in or create an account">
+      <div class="segmented" role="group" aria-label="Sign in or create an account">
         <button type="button" data-mode="signin" aria-pressed="true">Sign in</button>
         <button type="button" data-mode="signup" aria-pressed="false">Create account</button>
       </div>

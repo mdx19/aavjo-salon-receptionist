@@ -63,7 +63,9 @@ export function initAccount({ getGuestId, onSchedule }) {
   function renderStrip() {
     strip.replaceChildren();
     if (state.user) {
-      strip.append(el('span', 'note', `${state.user.name} · ${state.user.role === 'admin' ? 'admin' : 'customer'}`));
+      const who = el('span', 'note who', `${state.user.name} · ${state.user.role === 'admin' ? 'admin' : 'customer'}`);
+      who.title = `${state.user.name} · ${state.user.email} · ${state.user.role}`;
+      strip.append(who);
       const out = el('button', 'link-button', 'Sign out'); out.type = 'button';
       out.addEventListener('click', async () => { await post('auth/signout'); state = { user: null, bookings: [] }; await refresh(); onSchedule?.(); });
       strip.append(out);

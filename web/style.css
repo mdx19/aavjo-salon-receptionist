@@ -30,9 +30,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   max-width: 960px; margin: 0 auto; padding: 20px 24px 8px;
 }
-.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: .95rem; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.brand svg { display: block; color: var(--ink); }
-.account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: .95rem; flex: 0 0 auto; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.brand-mark { display: block; color: var(--ink); width: 28px; height: 28px; }
+.brand-mark svg { display: block; }
+.account { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
+.account .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 18ch; }
+.account .link-button { white-space: nowrap; flex: 0 0 auto; }
 .account .note { margin: 0; }
 
 .page { max-width: 960px; margin: 0 auto; padding: 8px 24px 64px; }
@@ -79,7 +82,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .chip:hover { border-color: var(--ink); }
 form#composer {
   display: flex; gap: 6px; align-items: center;
-  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); padding: 5px 5px 5px 6px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); padding: 4px 4px 4px 6px;
 }
 form#composer:focus-within { border-color: var(--ink); }
 #text { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 4px; font-size: .98rem; }
@@ -87,7 +90,7 @@ form#composer:focus-within { border-color: var(--ink); }
 .mic { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .mic:hover { background: #f3f0eb; color: var(--ink); }
 .mic.listening { color: var(--accent); background: var(--accent-soft); }
-.primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: .9rem; min-height: 34px; }
+.primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 0 13px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: .88rem; }
 .primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
 .note { font-size: .82rem; line-height: 1.55; color: var(--muted); margin-top: 8px; }
 .error { color: var(--error); }
@@ -129,14 +132,15 @@ dialog::backdrop { background: #14141455; }
 
 @media (min-width: 780px) {
   .columns { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 24px; align-items: start; }
-  .messages { min-height: 140px; max-height: 460px; }
+  .messages { min-height: 96px; max-height: 460px; }
 }
 @media (max-width: 779px) {
   body { font-size: 16px; }
   .site-head { padding: 16px 16px 4px; gap: 10px; }
-  .account { gap: 6px; flex-wrap: nowrap; }
+  .account { gap: 6px; }
   .account .link-button { font-size: .8rem; padding: 5px 9px; min-height: 32px; }
   .account .note { font-size: .78rem; }
+  .account .who { max-width: 11ch; }
   .page { padding: 4px 16px 48px; }
   .intro { padding: 20px 0 18px; }
   .columns { gap: 20px; }

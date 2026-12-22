@@ -1,17 +1,19 @@
 """FastAPI serves the page, guest booking, accounts and the admin board."""
 import json
 import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 import auth
+import google_oauth as google
 from dialogue import BOOKING_GRAPH, fresh
 from repository import Repository
 from schedule import Clock
@@ -187,6 +189,51 @@ def signout(response: Response, aavjo_session: Annotated[str | None, Cookie()] =
         repo().end_auth_session(auth.token_hash(aavjo_session))
     response.delete_cookie(auth.COOKIE, path='/')
     return {'signed_out':True}
+
+
+@app.get('/api/auth/methods')
+def auth_methods():
+    return {'google':google.enabled(), 'password':True}
+
+
+GOOGLE_STATE = 'aavjo_oauth_state'
+
+
+@app.get('/auth/google/start', include_in_schema=False)
+def google_start(request: Request, guest: str = ''):
+    if not google.enabled():
+        raise HTTPException(503, 'Google sign-in is not configured on this deployment.')
+    state = secrets.token_urlsafe(24)
+    response = RedirectResponse(google.authorize_url(request, state), status_code=303)
+    response.set_cookie(GOOGLE_STATE, f'{state}:{guest[:64]}', max_age=600, httponly=True,
+                        samesite='lax', secure=auth.cookie_secure(request), path='/')
+    return response
+
+
+@app.get('/auth/google/callback', include_in_schema=False)
+def google_callback(request: Request, code: str = '', state: str = '', error: str = '',
+                    aavjo_oauth_state: Annotated[str | None, Cookie()] = None):
+    if error or not code:
+        return RedirectResponse('/?google=denied', status_code=303)
+    expected, _, guest = (aavjo_oauth_state or '').partition(':')
+    if not expected or not secrets.compare_digest(expected, state):
+        return RedirectResponse('/?google=state', status_code=303)
+    try:
+        profile = google.exchange(code, request)
+    except google.GoogleError:
+        return RedirectResponse('/?google=error', status_code=303)
+    if not profile['email'] or not profile['verified']:
+        return RedirectResponse('/?google=unverified', status_code=303)
+    user = repo().user_by_email(profile['email'])
+    if not user:
+        user_id = repo().create_user(profile['email'], profile['name'], None)
+        user = repo().user_by_id(user_id) if user_id else repo().user_by_email(profile['email'])
+    if not user:
+        return RedirectResponse('/?google=error', status_code=303)
+    response = RedirectResponse('/', status_code=303)
+    sign_in_response(response, request, user, guest)
+    response.delete_cookie(GOOGLE_STATE, path='/')
+    return response
 
 
 @app.get('/api/me')

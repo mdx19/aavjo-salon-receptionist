@@ -54,10 +54,19 @@ Booking without an account still works and is the default path. Signing in is wh
 
 - Sign up with an email and a password of at least 10 characters, or sign in. Passwords are stored as PBKDF2-HMAC-SHA256 with 240,000 iterations and a per-user salt. Sessions are rows in the database, referenced by a random token in an `HttpOnly`, `SameSite=Lax` cookie that is `Secure` when the page is served over HTTPS. Sign-in attempts are limited to five per email and twenty per client in five minutes.
 - **Demo admin:** `admin@aavjo.demo` with the password `Aavjo-demo-admin-2026`, or whatever `SALON_ADMIN_PASSWORD` sets. The admin board lists a day's bookings with the customer email, cancels a booking, blocks a half-hour start, and edits service prices. This account exists so the public link can be shared; treat it as a demo, not a real staff login.
-- Google sign-in is **not enabled**. The buttons and the OAuth flow are absent rather than stubbed.
+- Google sign-in is **off on this deployment**: the flow exists but the button only appears once client credentials are set, so nothing pretends to work. Email and password is the way in today.
 - Guests see the salon schedule but no names: the schedule endpoint returns customer emails only to a signed-in admin.
 
 The live demo keeps everything in SQLite on Render's free tier, which wipes its filesystem when the instance sleeps, so accounts and bookings there are not durable. Set `DATABASE_URL` to a Postgres URL and install the `psycopg` driver to move the same code onto a hosted database; `repository.py` holds every query and translates placeholders per engine. Nothing else changes.
+
+### Google sign-in (optional, off until configured)
+
+Google sign-in is wired but stays hidden until the deployment has credentials, so the page never shows a button that cannot work. Set these on the host and restart:
+
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the Google Cloud console OAuth client.
+- `GOOGLE_REDIRECT_URI` (or `PUBLIC_BASE_URL`) so the callback matches what the console lists, e.g. `https://aavjo-salon-receptionist.onrender.com/auth/google/callback`.
+
+The consent screen is in Testing, so only accounts added as test users can get through. Anyone else is sent back to the page with a plain message pointing at email and password instead of a dead end. Google sign-in only attaches bookings to an account; guest booking keeps working without it.
 
 ## Tests
 

@@ -48,6 +48,17 @@ flowchart LR
 - **Spoken replies:** turn on Sound. The app tries a matching browser voice and falls back to bundled synthetic Gujarati, Hindi and English clips rendered with [eSpeak NG](https://github.com/espeak-ng/espeak-ng). The Gujarati fallback started playback in Chrome with no matching installed voice. The fallback is synthetic, not a natural-sounding cloud voice. The browser may send microphone audio to its own speech provider if you choose to use the mic.
 - **Demo data:** a 17:00 appointment for tomorrow is seeded in each new session so the conflict flow is easy to demo. No personal details are needed. SQLite persists across local app restarts if its file is kept. On [Render’s free tier](https://render.com/docs/free), SQLite is on ephemeral storage, so bookings can disappear after the instance sleeps, restarts, or redeploys. This is not a production scheduling system.
 
+## Accounts, guest booking and the admin board
+
+Booking without an account still works and is the default path. Signing in is what attaches bookings to an account: a booking made in the same browser before signing up moves to the new account, and the account keeps its history across visits.
+
+- Sign up with an email and a password of at least 10 characters, or sign in. Passwords are stored as PBKDF2-HMAC-SHA256 with 240,000 iterations and a per-user salt. Sessions are rows in the database, referenced by a random token in an `HttpOnly`, `SameSite=Lax` cookie that is `Secure` when the page is served over HTTPS. Sign-in attempts are limited to five per email and twenty per client in five minutes.
+- **Demo admin:** `admin@aavjo.demo` with the password `Aavjo-demo-admin-2026`, or whatever `SALON_ADMIN_PASSWORD` sets. The admin board lists a day's bookings with the customer email, cancels a booking, blocks a half-hour start, and edits service prices. This account exists so the public link can be shared; treat it as a demo, not a real staff login.
+- Google sign-in is **not enabled**. The buttons and the OAuth flow are absent rather than stubbed.
+- Guests see the salon schedule but no names: the schedule endpoint returns customer emails only to a signed-in admin.
+
+The live demo keeps everything in SQLite on Render's free tier, which wipes its filesystem when the instance sleeps, so accounts and bookings there are not durable. Set `DATABASE_URL` to a Postgres URL and install the `psycopg` driver to move the same code onto a hosted database; `repository.py` holds every query and translates placeholders per engine. Nothing else changes.
+
 ## Tests
 
 ```sh
@@ -55,4 +66,12 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Tests cover Gujarati date clarification and an alternate slot, Hindi code-switching and a changed booking, duration overlap, cancel-before-confirm, Indic numerals, session isolation, and two simultaneous confirmations.
+Fifteen tests cover Gujarati date clarification and an alternate slot, Hindi code-switching and a changed booking, duration overlap, cancel-before-confirm, Indic numerals, two simultaneous confirmations, guest booking without an account, signup claiming a guest booking, weak-password and duplicate-email rejection, sign-in throttling, sign-out, admin-only access, blocked slots, and admin cancel and price edits.
+
+## Optional speech adapters (local development)
+
+This working version can select browser speech, a local open Whisper model, or Sarvam. The public release stays browser-only. The backend returns an editable transcript and cannot book an appointment on its own.
+
+- For local speech, install `requirements-local.txt`, set `SALON_SPEECH_MODES=local`, and restart Uvicorn. First use downloads the pinned BhashaScribe model or uses `SALON_WHISPER_DIR` if set. Use your own computer, not a 512 MB free web instance. No key is needed.
+- For Sarvam, set `SALON_SPEECH_MODES=sarvam` and provide `SARVAM_API_KEY` in the local server's private environment. `local,sarvam` enables the chooser for both. Each recording is at most 15 seconds. The optional `SALON_SARVAM_MAX_SECONDS` test cap is process-local and resets on restart. Do not turn this on for public visitors or treat the cap as a billing guarantee. Never commit the key.
+- The small benchmark used the same clips for each model. Sarvam preserved 9/10 selected numeric or date values on human FLEURS recordings; the local candidate preserved 1/10. Both got 0/8 complete booking requests on the separate synthetic set. This does not establish accuracy on live customer audio. Check every transcription and keep the confirmation step.

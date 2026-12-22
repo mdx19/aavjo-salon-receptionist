@@ -37,6 +37,10 @@ HOURS = [s.split('|') for s in (
     'six|chhe|chhah|છ|छह|छः', 'seven|saat|સાત|सात', 'eight|aath|આઠ|आठ', 'nine|nau|નવ|नौ',
     'ten|das|દસ|दस', 'eleven|gyarah|અગિયાર|ग्यारह', 'twelve|barah|બાર|बारह',
 )]
+SPOKEN_DAYS = {
+    'gu': 'એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ અગિયાર બાર તેર ચૌદ પંદર સોળ સત્તર અઢાર ઓગણીસ વીસ એકવીસ બાવીસ તેવીસ ચોવીસ પચ્ચીસ છવ્વીસ સત્તાવીસ અઠ્ઠાવીસ ઓગણત્રીસ ત્રીસ એકત્રીસ'.split(),
+    'hi': 'एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस'.split(),
+}
 DIGITS = str.maketrans('૦૧૨૩૪૫૬૭૮૯०१२३४५६७८९', '01234567890123456789')
 
 
@@ -90,12 +94,16 @@ def parse_date(text: str, now: Clock):
         d, mo, y = slash.groups()
         year = int(y) if y else now.day.year + ((int(mo), int(d)) < (now.day.month, now.day.day))
         return check(year, int(mo), int(d), text[:slash.start()] + ' ' + text[slash.end():])
-    for names in MONTHS.values():
+    for lang, names in MONTHS.items():
+        spoken = {word:day for day,word in enumerate(SPOKEN_DAYS.get(lang,()),1)}
+        day_pattern = r'\d{1,2}' + ''.join('|' + re.escape(word) for word in sorted(spoken,key=len,reverse=True))
         for i, name in enumerate(names, 1):
-            name = re.escape(normalize(name))
-            match = re.search(rf'(?<!\w)(\d{{1,2}})\s+{name}(?=\s|$|[,!?।])|(?<!\w){name}\s+(\d{{1,2}})(?!\d)', text)
+            name = re.escape(normalize(name)) + ('(?:ે|માં)?' if lang=='gu' else '')
+            pattern = rf'(?<!\S)({day_pattern})\s+{name}(?=$|\s|[,.!?।])|(?<!\S){name}\s+({day_pattern})(?=$|\s|[,.!?।])'
+            match = re.search(pattern, text)
             if match:
-                d = int(match.group(1) or match.group(2))
+                value = match.group(1) or match.group(2)
+                d = int(value) if value.isascii() else spoken[value]
                 y = now.day.year + ((i, d) < (now.day.month, now.day.day))
                 return check(y, i, d, text[:match.start()] + ' ' + text[match.end():])
     for offset, labels in RELATIVE:
@@ -158,6 +166,8 @@ class Turn(TypedDict, total=False):
     language: str
     draft: Draft
     booked: list[Slot]
+    blocked: list[int]
+    durations: dict[str, int]
     now: Clock
     route: str
     keys: list[str]
@@ -217,18 +227,19 @@ def slot_of(draft):
 def check(state: Turn):
     draft = state['draft']
     slot, booked, now = slot_of(draft), state['booked'], state['now']
-    open_ = available(slot, booked, now)
-    choice = slot if open_ else nearest(slot, booked, now)
+    durations, blocked = state.get('durations') or None, state.get('blocked') or ()
+    open_ = available(slot, booked, now, durations, blocked)
+    choice = slot if open_ else nearest(slot, booked, now, durations, blocked)
     if not choice:
         return dict(draft={**draft, 'minute':None, 'ask':'time'}, keys=['none'])
-    key = 'recap' if open_ else ('busy' if valid(slot, now) else 'off')
+    key = 'recap' if open_ else ('busy' if valid(slot, now, durations) else 'off')
     return dict(draft={**draft, **choice, 'pending':True, 'ask':'confirm'}, keys=[key, 'confirm'], details=choice)
 
 
 def reserve(state: Turn):
     """Propose a commit; the API applies it within the SQLite transaction."""
     slot = slot_of(state['draft'])
-    if not available(slot, state['booked'], state['now']):
+    if not available(slot, state['booked'], state['now'], state.get('durations') or None, state.get('blocked') or ()):
         return dict(draft=fresh(), keys=['conflict'])
     return dict(draft=fresh(), keys=['done'], details=slot, commit=slot)
 

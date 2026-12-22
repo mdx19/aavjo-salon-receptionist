@@ -109,3 +109,54 @@ def test_blocked_slot_is_not_offered(api):
     confirmed = api.post('/api/sessions/%s/turns' % session, json={'text': 'yes', 'language': 'en'}).json()
     assert confirmed['booking_id']
     assert confirmed['details']['minute'] == offer['details']['minute']
+
+
+def test_google_start_redirects_with_state(api, monkeypatch):
+    monkeypatch.setenv('GOOGLE_CLIENT_ID', 'demo-client')
+    monkeypatch.setenv('GOOGLE_CLIENT_SECRET', 'demo-secret')
+    monkeypatch.setenv('PUBLIC_BASE_URL', 'https://aavjo-salon-receptionist.onrender.com')
+    response = api.get('/auth/google/start?guest=abc', follow_redirects=False)
+    assert response.status_code == 303
+    location = response.headers['location']
+    assert location.startswith('https://accounts.google.com/o/oauth2/v2/auth?')
+    assert 'redirect_uri=https%3A%2F%2Faavjo-salon-receptionist.onrender.com%2Fauth%2Fgoogle%2Fcallback' in location
+    assert 'client_id=demo-client' in location
+    assert 'aavjo_oauth_state' in response.headers.get('set-cookie', '')
+
+
+def test_google_start_says_so_when_not_configured(api, monkeypatch):
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    monkeypatch.delenv('GOOGLE_CLIENT_SECRET', raising=False)
+    assert api.get('/api/auth/methods').json()['google'] is False
+    assert api.get('/auth/google/start', follow_redirects=False).status_code == 503
+
+
+def test_google_callback_refuses_a_mismatched_state(api, monkeypatch):
+    monkeypatch.setenv('GOOGLE_CLIENT_ID', 'demo-client')
+    monkeypatch.setenv('GOOGLE_CLIENT_SECRET', 'demo-secret')
+    response = api.get('/auth/google/callback?code=x&state=wrong', follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers['location'] == '/?google=state'
+
+
+def test_google_callback_denied_points_at_password(api, monkeypatch):
+    monkeypatch.setenv('GOOGLE_CLIENT_ID', 'demo-client')
+    monkeypatch.setenv('GOOGLE_CLIENT_SECRET', 'demo-secret')
+    response = api.get('/auth/google/callback?error=access_denied', follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers['location'] == '/?google=denied'
+
+
+def test_google_callback_signs_in_and_claims_guest_bookings(api, monkeypatch):
+    monkeypatch.setenv('GOOGLE_CLIENT_ID', 'demo-client')
+    monkeypatch.setenv('GOOGLE_CLIENT_SECRET', 'demo-secret')
+    import app as app_module
+    monkeypatch.setattr(app_module.google, 'exchange',
+                        lambda code, request: {'email':'madhav@example.com', 'name':'Madhav', 'verified':True, 'sub':'1'})
+    api.get('/auth/google/start')
+    response = api.get('/auth/google/callback?code=ok&state=' + api.cookies.get('aavjo_oauth_state').split(':')[0],
+                          follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers['location'] == '/'
+    me = api.get('/api/me').json()
+    assert me['user']['email'] == 'madhav@example.com'

@@ -30,7 +30,7 @@ export function initAccount({ getGuestId, onSchedule }) {
     nameField.hidden = mode !== 'signup';
     document.getElementById('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Sign in';
     message.textContent = mode === 'signup' ? 'Use at least 10 characters. Bookings made as a guest on this browser move to your account.' : '';
-    message.className = 'caption';
+    message.className = 'note';
   }
 
   function open(next) {
@@ -44,7 +44,7 @@ export function initAccount({ getGuestId, onSchedule }) {
     event.preventDefault();
     const button = document.getElementById('auth-submit');
     button.disabled = true;
-    message.className = 'caption';
+    message.className = 'note';
     message.textContent = 'Checking…';
     try {
       const payload = { email: document.getElementById('auth-email').value, password: document.getElementById('auth-password').value, guest: getGuestId?.() || '' };
@@ -63,14 +63,14 @@ export function initAccount({ getGuestId, onSchedule }) {
   function renderStrip() {
     strip.replaceChildren();
     if (state.user) {
-      strip.append(el('span', 'caption', `${state.user.name} · ${state.user.role === 'admin' ? 'admin' : 'customer'}`));
-      const out = el('button', 'ghost', 'Sign out'); out.type = 'button';
+      strip.append(el('span', 'note', `${state.user.name} · ${state.user.role === 'admin' ? 'admin' : 'customer'}`));
+      const out = el('button', 'link-button', 'Sign out'); out.type = 'button';
       out.addEventListener('click', async () => { await post('auth/signout'); state = { user: null, bookings: [] }; await refresh(); onSchedule?.(); });
       strip.append(out);
       return;
     }
-    const signin = el('button', 'ghost', 'Sign in'); signin.type = 'button'; signin.addEventListener('click', () => open('signin'));
-    const signup = el('button', 'ghost', 'Create account'); signup.type = 'button'; signup.addEventListener('click', () => open('signup'));
+    const signin = el('button', 'link-button', 'Sign in'); signin.type = 'button'; signin.addEventListener('click', () => open('signin'));
+    const signup = el('button', 'link-button', 'Create account'); signup.type = 'button'; signup.addEventListener('click', () => open('signup'));
     strip.append(signin, signup);
   }
 
@@ -79,13 +79,13 @@ export function initAccount({ getGuestId, onSchedule }) {
     if (!state.user) return;
     const list = document.getElementById('mine-list');
     list.replaceChildren();
-    if (!state.bookings.length) { list.append(el('p', 'caption', 'No bookings on this account yet. Book one above and it appears here.')); return; }
+    if (!state.bookings.length) { list.append(el('p', 'note', 'No bookings on this account yet. Book one above and it appears here.')); return; }
     for (const row of state.bookings) {
       const item = el('div', 'slot');
       const head = el('div', 'slot-main');
       head.append(el('strong', null, service(row.service)), el('span', 'tag confirmed', money(row.price_inr) || 'booked'));
-      item.append(head, el('p', 'caption', `${dayText(row.day)} · ${clock(row.minute)} IST`));
-      const cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button';
+      item.append(head, el('p', 'note', `${dayText(row.day)} · ${clock(row.minute)} IST`));
+      const cancel = el('button', 'link-button', 'Cancel'); cancel.type = 'button';
       cancel.addEventListener('click', async () => {
         cancel.disabled = true;
         try { await post(`me/bookings/${row.id}/cancel`); await refresh(); onSchedule?.(); }
@@ -105,13 +105,13 @@ export function initAccount({ getGuestId, onSchedule }) {
     const list = document.getElementById('admin-list');
     list.replaceChildren();
     const rows = board.bookings;
-    if (!rows.length) list.append(el('p', 'caption', 'Nothing booked on this day.'));
+    if (!rows.length) list.append(el('p', 'note', 'Nothing booked on this day.'));
     for (const row of rows) {
       const item = el('div', 'slot');
       const head = el('div', 'slot-main');
       head.append(el('strong', null, `${clock(row.minute)} · ${service(row.service)}`), el('span', row.seed ? 'tag seed' : 'tag confirmed', money(row.price_inr) || '—'));
-      item.append(head, el('p', 'caption', `${row.customer_email || 'Guest booking'}${row.seed ? ' · sample' : ''}`));
-      const cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button';
+      item.append(head, el('p', 'note', `${row.customer_email || 'Guest booking'}${row.seed ? ' · sample' : ''}`));
+      const cancel = el('button', 'link-button', 'Cancel'); cancel.type = 'button';
       cancel.addEventListener('click', async () => {
         cancel.disabled = true;
         try { await post(`admin/appointments/${row.id}/cancel`); await loadAdmin(); onSchedule?.(); }
@@ -124,8 +124,8 @@ export function initAccount({ getGuestId, onSchedule }) {
     blocks.replaceChildren();
     for (const block of board.blocks) {
       const item = el('div', 'slot');
-      item.append(el('p', 'caption', `Blocked ${clock(block.minute)}${block.reason ? ` · ${block.reason}` : ''}`));
-      const remove = el('button', 'ghost', 'Unblock'); remove.type = 'button';
+      item.append(el('p', 'note', `Blocked ${clock(block.minute)}${block.reason ? ` · ${block.reason}` : ''}`));
+      const remove = el('button', 'link-button', 'Unblock'); remove.type = 'button';
       remove.addEventListener('click', async () => { await post(`admin/blocks/${block.id}`, null, 'DELETE'); await loadAdmin(); });
       item.append(remove);
       blocks.append(item);
@@ -136,7 +136,7 @@ export function initAccount({ getGuestId, onSchedule }) {
       const form = el('form', 'service-row');
       const label = el('span', 'service-name', item.label);
       const price = el('input'); price.type = 'number'; price.min = '0'; price.max = '100000'; price.value = String(item.price); price.setAttribute('aria-label', `${item.label} price in rupees`);
-      const save = el('button', 'ghost', 'Save'); save.type = 'submit';
+      const save = el('button', 'link-button', 'Save'); save.type = 'submit';
       form.append(label, price, save);
       form.addEventListener('submit', async (event) => {
         event.preventDefault();

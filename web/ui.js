@@ -173,7 +173,7 @@ function speakable(lang, keys, slot) {
 }
 function message(text, who, lang){
   const item=el('div',`turn ${who}`);
-  item.append(el('p','speaker',who==='guest'?'YOU':'RECEPTION'));
+  item.append(el('p','speaker',who==='guest'?'You':'Reception'));
   const bubble=el('p','bubble',text); bubble.lang=lang;
   item.append(bubble);messages.append(item); // Keep the initial content and latest turns inspectable.
   if (messages.childElementCount>61) messages.children[1].remove();
@@ -191,7 +191,7 @@ function renderBookings(){
     const item=el('div','slot');item.setAttribute('role','listitem');
     const heading=el('div','slot-main');
     heading.append(el('strong',null,W[app.language][row.service]),el('span',row.seed?'tag seed':'tag confirmed',row.seed?'Sample · taken':'Confirmed'));
-    item.append(heading,el('p','caption',`${dateLabel(row.day,app.language)} · ${clock(row.minute)} IST${row.seed?'':` · #${row.id}`}`));
+    item.append(heading,el('p','note',`${dateLabel(row.day,app.language)} · ${clock(row.minute)} IST${row.seed?'':` · #${row.id}`}`));
     list.append(item);
   }
 }

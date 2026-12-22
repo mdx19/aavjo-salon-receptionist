@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aavjo Salon · Booking demo</title>
+  <meta name="description" content="A browser booking receptionist in Gujarati, Hindi and English.">
+  <link rel="stylesheet" href="./static/style.css">
+  <script type="module" src="./static/ui.js"></script>
+</head>
+<body>
+  <main class="desk">
+    <header class="topline"><span class="brand"><span class="brand-icon" aria-hidden="true">✦</span> AAVJO STUDIO</span><span class="demo-tag"><i></i> SAFE SANDBOX</span></header>
+    <section class="hero">
+      <p class="overline">FRONT DESK / APPOINTMENTS</p>
+      <h1>The salon receptionist</h1>
+      <p>Book a haircut, beard trim or facial in Gujarati, Hindi or English.<br class="wide"> Try a conversation and see the appointment land on the schedule.</p>
+    </section>
+    <section class="workspace" aria-label="Booking demo">
+      <section class="chat card" aria-labelledby="conversation-title">
+        <div class="panel-title"><div><p class="overline">01 / CONVERSATION</p><h2 id="conversation-title">Talk to the desk</h2></div><button id="new" class="ghost" type="button">New session</button></div>
+        <div class="controls">
+          <div class="pills" role="group" aria-label="Reply and microphone language">
+            <button type="button" data-lang="gu" lang="gu" aria-pressed="true">ગુજરાતી</button>
+            <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
+            <button type="button" data-lang="en" aria-pressed="false">English</button>
+          </div>
+          <button class="ghost" id="sound" aria-pressed="false" type="button">Sound off</button>
+        </div>
+        <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Live transcript"></div>
+        <div class="bottom">
+          <div id="suggestions" class="suggestions" aria-label="Quick replies"></div>
+          <form id="composer">
+            <button id="mic" class="mic" type="button" aria-label="Use microphone" title="Use microphone"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg></button>
+            <input id="text" aria-label="Type your message" type="text" maxlength="280" autocomplete="off" spellcheck="false" placeholder="ગુજરાતીમાં લખો…">
+            <button id="send" class="primary" lang="gu" type="submit">મોકલો</button>
+          </form>
+          <p id="speech-status" class="caption" role="status">Type anytime. Mic and voices depend on your browser.</p>
+        </div>
+      </section>
+      <aside class="side">
+        <section class="card schedule" aria-labelledby="schedule-title">
+          <div class="panel-title"><div><p class="overline">02 / SCHEDULE</p><h2 id="schedule-title">Appointments</h2></div><span id="count" class="count">0 saved</span></div>
+          <p class="caption hours">10:00–19:00 IST daily · one stylist</p>
+          <div id="bookings" role="list" aria-live="polite" aria-label="Demo schedule"></div>
+          <p class="caption seed-tip">The sample 17:00 slot is already taken. Try asking for it tomorrow to see an alternative.</p>
+        </section>
+        <section class="card note">
+          <p class="overline">FIELD NOTES</p>
+          <h2>Made to try, not to call.</h2>
+          <p>No real salon is contacted. No names, phone numbers or payments are needed.</p>
+          <details><summary>How voice works</summary><p>On a supported browser, the mic uses its selected speech language. Your browser may send audio to its speech provider. If that fails, use the text box. Sound can use a matching device voice or bundled synthetic clips.</p></details>
+        </section>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>

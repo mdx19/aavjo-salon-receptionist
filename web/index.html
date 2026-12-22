@@ -25,6 +25,7 @@
             <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
             <button type="button" data-lang="en" aria-pressed="false">English</button>
           </div>
+          <label id="speech-choice" hidden>Speech backend <select id="backend"><option value="browser">Browser</option></select></label>
           <button class="ghost" id="sound" aria-pressed="false" type="button">Sound off</button>
         </div>
         <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Live transcript"></div>
@@ -41,9 +42,33 @@
       <aside class="side">
         <section class="card schedule" aria-labelledby="schedule-title">
           <div class="panel-title"><div><p class="overline">02 / SCHEDULE</p><h2 id="schedule-title">Appointments</h2></div><span id="count" class="count">0 saved</span></div>
+          <div id="account" class="account"></div>
           <p class="caption hours">10:00–19:00 IST daily · one stylist</p>
           <div id="bookings" role="list" aria-live="polite" aria-label="Demo schedule"></div>
           <p class="caption seed-tip">The sample 17:00 slot is already taken. Try asking for it tomorrow to see an alternative.</p>
+        </section>
+        <section class="card" id="mine" hidden aria-labelledby="mine-title">
+          <div class="panel-title"><div><p class="overline">03 / YOUR ACCOUNT</p><h2 id="mine-title">My bookings</h2></div></div>
+          <div id="mine-list"></div>
+        </section>
+        <section class="card" id="admin" hidden aria-labelledby="admin-title">
+          <div class="panel-title"><div><p class="overline">04 / ADMIN</p><h2 id="admin-title">Day board</h2></div></div>
+          <div class="admin-tools">
+            <label class="caption" for="admin-day">Day</label>
+            <input id="admin-day" type="date" />
+          </div>
+          <div id="admin-list"></div>
+          <div class="admin-tools">
+            <form id="admin-block-form">
+              <label class="caption" for="admin-block-time">Block a start</label>
+              <input id="admin-block-time" type="time" step="1800" value="12:00" required />
+              <input id="admin-block-reason" type="text" maxlength="80" placeholder="Reason" aria-label="Block reason" />
+              <button class="ghost" type="submit">Block</button>
+            </form>
+            <p id="admin-block-message" class="caption error" role="status"></p>
+          </div>
+          <div id="admin-blocks"></div>
+          <div class="admin-tools"><p class="overline">SERVICES AND PRICES</p><div id="admin-services"></div></div>
         </section>
         <section class="card note">
           <p class="overline">FIELD NOTES</p>
@@ -54,5 +79,22 @@
       </aside>
     </section>
   </main>
+  <dialog id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form" method="dialog">
+      <div class="dialog-head"><h2 id="auth-title">Your account</h2><button type="button" id="auth-close" class="ghost" aria-label="Close">Close</button></div>
+      <div class="pills" role="group" aria-label="Sign in or create an account">
+        <button type="button" data-mode="signin" aria-pressed="true">Sign in</button>
+        <button type="button" data-mode="signup" aria-pressed="false">Create account</button>
+      </div>
+      <label class="caption" for="auth-name">Name</label>
+      <input id="auth-name" type="text" maxlength="80" autocomplete="name" hidden />
+      <label class="caption" for="auth-email">Email</label>
+      <input id="auth-email" type="email" maxlength="254" autocomplete="email" required />
+      <label class="caption" for="auth-password">Password</label>
+      <input id="auth-password" type="password" minlength="1" maxlength="200" autocomplete="current-password" required />
+      <button class="primary" id="auth-submit" type="submit">Sign in</button>
+      <p id="auth-message" class="caption" role="status"></p>
+    </form>
+  </dialog>
 </body>
 </html>

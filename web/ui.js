@@ -1,4 +1,6 @@
 import { W, locales, months, dateNum, clockWords } from './words.js';
+import { record } from './recording.js';
+import { initAccount } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const messages = $('messages'), input = $('text'), mic = $('mic'), sound = $('sound');
@@ -9,6 +11,10 @@ const micAllowed = Boolean(recognitionType && window.isSecureContext && (policy?
 const storeKey = 'aavjo-session-v1';
 const app = { language:'gu', session:null, today:null, draft:null, bookings:[], busy:false, sound:false, recognition:null, last:null };
 let audioContext, clipSource, cue = 0;
+const selector=$('backend');
+const canRecord=()=>Boolean(isSecureContext && navigator.mediaDevices?.getUserMedia && window.MediaRecorder && (policy?.allowsFeature('microphone') ?? true));
+const micOK=()=>selector.value==='browser'?micAllowed:canRecord();
+let capture=null, captureVersion=0;
 let clipsPromise;
 const audioCache = new Map();
 const status = (message) => { $('speech-status').textContent = message; };
@@ -18,7 +24,7 @@ const jump = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n*86400000).t
 const dateLabel = (day, language) => { const [,m,d] = day.split('-').map(Number); return `${d} ${months[language][m-1]}`; };
 const el = (tag, className, text) => { const node = document.createElement(tag); if(className) node.className=className; if(text) node.textContent=text; return node; };
 const button = (label, handler) => { const b=el('button','chip',label); b.type='button';b.addEventListener('click',handler);return b; };
-const defaultStatus = () => status(micAllowed ? 'Type anytime. The mic uses the selected language and may need internet.' : 'Microphone unavailable in this browser. Type a message instead.');
+const defaultStatus = () => status(!micOK() ? 'Microphone unavailable. Type a message instead.' : selector.value==='sarvam' ? 'The mic sends this clip to Sarvam for transcription. Type to skip.' : selector.value==='local' ? 'The mic sends this clip to the local server for transcription.' : 'Type anytime. The browser mic may need internet.');
 
 function stopOutput() {
   ++cue;
@@ -76,12 +82,46 @@ async function playClips(reply, turn) {
   } catch { if (turn === cue) status('Audio could not play. The full reply is in the transcript.'); }
 }
 function stopMic() {
+  ++captureVersion;
+  if(capture){capture.cancel();capture=null;mic.classList.remove('listening');mic.setAttribute('aria-label','Use microphone');}
   if (!app.recognition) return;
   const current=app.recognition; app.recognition=null;
   try { current.abort(); } catch { /* already stopped */ }
   mic.classList.remove('listening'); mic.setAttribute('aria-label','Use microphone');
 }
+async function startServerMic(){
+  if(capture){capture.stop();return;}
+  if(!micOK()||app.busy||!app.session)return;
+  stopOutput();
+  const id=++captureVersion, backend=selector.value, language=app.language;
+  status('Starting the microphone…');
+  try {
+    await record({
+      ready(stop,cancel){
+        if(id!==captureVersion){cancel();return;}
+        capture={stop,cancel};mic.classList.add('listening');mic.setAttribute('aria-label','Finish recording');
+        status('Recording. Press the mic to finish, or wait 14 seconds.');
+      },
+      async onStop(wav){
+        if(id!==captureVersion)return;
+        capture=null;mic.classList.remove('listening');mic.setAttribute('aria-label','Use microphone');
+        const form=new FormData();form.append('backend',backend);form.append('language',language);form.append('file',wav,'clip.wav');
+        status('Transcribing…');pending(true);
+        try{
+          const response=await fetch('./api/speech',{method:'POST',body:form});
+          const data=await response.json();
+          if(id!==captureVersion)return;
+          if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Speech is unavailable. Type instead.');
+          input.value=data.text;status(`Transcribed in ${data.elapsed_ms} ms. Check the words before sending.`);
+        }catch(e){if(id===captureVersion)status(e.message||'Speech failed. Type instead.');}
+        finally{pending(false);}
+      },
+      onError(){if(id===captureVersion){stopMic();status('Could not read that recording. Type instead.');}},
+    });
+  }catch{if(id===captureVersion){stopMic();status('Could not use the microphone. Type instead.');}}
+}
 function startMic() {
+  if(selector.value!=='browser'){void startServerMic();return;}
   if (app.recognition) { stopMic(); defaultStatus(); return; }
   if (!micAllowed || app.busy || !app.session) { defaultStatus(); return; }
   stopOutput();
@@ -176,7 +216,7 @@ function setLanguage(language){
   renderBookings();renderSuggestions();
 }
 function pending(busy){
-  app.busy=busy;$('send').disabled=busy||!app.session;mic.disabled=busy||!app.session||!micAllowed;
+  app.busy=busy;$('send').disabled=busy||!app.session;mic.disabled=busy||!app.session||!micOK();
   $('new').disabled=busy;
   renderSuggestions();
 }
@@ -203,14 +243,15 @@ async function session(reset){
 }
 async function send(value){
   const text=value.trim().slice(0,280);
-  if(!text||!app.session||app.busy)return;
+  if(!text||!app.session)return;
+  if(app.busy){status('Still sending the previous message. Try again in a moment.');return;}
   unlockOutput();stopMic();stopOutput();pending(true);
   message(text,'guest', /[\u0a80-\u0aff]/u.test(text)?'gu':/[\u0900-\u097f]/u.test(text)?'hi':app.language);
   input.value='';
   try{
     const data=await request(`sessions/${app.session}/turns`,{text,language:app.language});
     app.bookings=data.bookings;app.today=data.today;app.draft=data.draft;
-    setLanguage(data.language); defaultStatus(); reply(data.keys,data.details);
+    setLanguage(data.language); defaultStatus(); reply(data.keys,data.details); void refreshAccount();
   }catch(e){
     if(e.status===404){app.session=null;status('This demo session expired. Start a new session.');}
     else status('The connection dropped. Reload to check the schedule before retrying.');
@@ -221,4 +262,9 @@ for(const b of langButtons)b.addEventListener('click',()=>{stopMic();stopOutput(
 mic.addEventListener('click',startMic);
 sound.addEventListener('click',()=>{app.sound=!app.sound;sound.textContent=app.sound?'Sound on':'Sound off';sound.setAttribute('aria-pressed',String(app.sound));if(app.sound){stopMic();unlockOutput();void play(app.last);}else{stopOutput();defaultStatus();}});
 $('new').addEventListener('click',()=>void session(true));
+selector.addEventListener('change',()=>{stopMic();pending(app.busy);defaultStatus();});
+void fetch('./api/speech').then(r=>r.ok?r.json():{}).then(data=>{for(const mode of (data.modes||[])){if(mode==='browser')continue;const option=el('option',null,mode==='local'?'Local open model':'Sarvam');option.value=mode;selector.append(option);} $('speech-choice').hidden=selector.options.length<=1;}).catch(()=>{});
+let account=null;
+const refreshAccount=()=>account?.refresh().catch(()=>{});
 setLanguage('gu');void session(false);
+account=initAccount({getGuestId:()=>app.session,onSchedule:async()=>{try{const data=await request('schedule');app.bookings=data.bookings;renderBookings();}catch{/* keep the last view */}}});

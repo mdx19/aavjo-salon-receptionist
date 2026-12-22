@@ -31,8 +31,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   max-width: 960px; margin: 0 auto; padding: 20px 24px 8px;
 }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: .95rem; flex: 0 0 auto; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.brand-mark { display: block; color: var(--ink); width: 28px; height: 28px; }
-.brand-mark svg { display: block; }
+.brand svg, .brand img { display: block; }
+.brand-mark { width: 28px; height: 28px; flex: none; }
 .account { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; }
 .account .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 18ch; }
 .account .link-button { white-space: nowrap; flex: 0 0 auto; }
